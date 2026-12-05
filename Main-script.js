@@ -106,14 +106,14 @@ async function undo() {
   const current = createSnapshot();
   redoStack.push(current);
   const snap = undoStack.pop();
-  await applySnapshot(snap);
+  applySnapshot(snap);
 }
 async function redo() {
   if (redoStack.length === 0) return;
   const current = createSnapshot();
   undoStack.push(current);
   const snap = redoStack.pop();
-  await applySnapshot(snap);
+  applySnapshot(snap);
 }
 
 // Expose to window for buttons or manual calls
@@ -263,8 +263,6 @@ function convertToNashville(chord, key) {
   if (!parsedChord) return normalizedChord;
 
   const { root, suffix } = parsedChord;
-  const chromaticSharps = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-  const chromaticFlats = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
   const semitoneMap = {
     C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3,
     E: 4, F: 5, 'F#': 6, Gb: 6, G: 7, 'G#': 8, Ab: 8,
@@ -468,7 +466,7 @@ function showAllLiveSongsAndSections() {
               songObj.songMap.push("Unknown");
               // Remebers which song map list to open
               localStorage.setItem(`openMapForSong_${currentUser}`, songObj.name);
-              await saveData(); // Save the updated liveSongsData
+              saveData(); // Save the updated liveSongsData
               showAllLiveSongsAndSections();
             }
           });
@@ -542,7 +540,7 @@ function showAllLiveSongsAndSections() {
                 part.remove(); // Remove the empty part from the DOM
               }
               localStorage.setItem(`openMapForSong_${currentUser}`, songObj.name);
-              await saveData(); // Save the updated liveSongsData
+              saveData(); // Save the updated liveSongsData
               showAllLiveSongsAndSections();
             }
           });
@@ -568,7 +566,7 @@ function showAllLiveSongsAndSections() {
               .map(p => p.textContent.trim());
 
             songObj.songMap = reorderedParts;
-            await saveData(); // Save the updated liveSongsData
+            saveData(); // Save the updated liveSongsData
           });
 
           // --- Mobile: touch-based drag ---
@@ -641,7 +639,7 @@ function showAllLiveSongsAndSections() {
             .map(p => p.textContent.trim());
 
           songObj.songMap = reorderedParts;
-          await saveData(); // Save the updated liveSongsData
+          saveData(); // Save the updated liveSongsData
         }
       }
 
@@ -708,109 +706,6 @@ function showAllLiveSongsAndSections() {
       chordsContainer.className = 'chordsContainer';
       liveRightContainer.appendChild(chordsContainer);
 
-      // Original key
-      const originalKeySpan = document.createElement('span');
-      originalKeySpan.className = 'originalKey';
-      const oriKey = songObj.originalKey || 'Unknown';
-      if (originalKeySpan) {
-        originalKeySpan.style.fontSize = '28px';
-        originalKeySpan.textContent = "Original Key: " + oriKey; // Display the original key
-      }
-      chordsContainer.appendChild(originalKeySpan);
-
-
-      // Beats per bar
-      const beatDisplay = document.createElement('span');
-      beatDisplay.innerHTML = `Beats Per Bar: <span class="beatSpan">${songObj?.beatsPerBar || '4'}</span>`;
-      beatDisplay.style.fontSize = '23px';
-      if (window.innerWidth < 500) {
-        beatDisplay.style.fontSize = '13px';
-      }
-      chordsContainer.appendChild(beatDisplay);
-
-      // Add the chordsperrow span
-      const chordsPerRowSpan = document.createElement('span');
-      chordsPerRowSpan.innerHTML = `Chords Per Row: <span class="chordsPerRow">${songObj?.chordsPerRow || '4'}</span>`;
-      chordsPerRowSpan.style.fontSize = '23px';
-      if (window.innerWidth < 500) {
-        chordsPerRowSpan.style.fontSize = '13px';
-      }
-      chordsContainer.appendChild(chordsPerRowSpan);
-
-      chordsContainer.querySelector('.beatSpan').ondblclick = function (e) {
-        e.preventDefault();
-        recordState();
-        const newBeatSpan = prompt('Enter The New Beats Per Bar:');
-        if (newBeatSpan !== "") {
-          songObj.beatsPerBar = newBeatSpan;
-          saveData();
-          showAllLiveSongsAndSections();
-        }
-      }
-
-      // Set the original key on hold tap
-      chordsContainer.querySelector('.beatSpan').addEventListener('touchstart', function (e) {
-        // Start the timer
-        e.preventDefault();
-        holdTimeout = setTimeout(() => {
-          recordState();
-          const newBeatSpan = prompt('Enter The New Beats Per Bar');
-          if (newBeatSpan !== "") {
-            songObj.beatsPerBar = newBeatSpan;
-            saveData();
-            showAllLiveSongsAndSections();
-          }
-        }, holdTapThreshold);
-      });
-      chordsContainer.querySelector('.beatSpan').addEventListener('touchend', function () {
-        // Cancel if released early
-        clearTimeout(holdTimeout);
-      });
-      chordsContainer.querySelector('.beatSpan').addEventListener('touchmove', function () {
-        // Cancel if they move finger
-        clearTimeout(holdTimeout);
-      });
-
-
-      // --- Handle Chords Per Row Editing ---
-      async function editChordsPerRowPrompt() {
-        recordState();
-        const newChordsPerRow = prompt('Enter the number of chords per row (1–10):');
-        const value = parseInt(newChordsPerRow, 10);
-        if (!isNaN(value) && value > 0 && value <= 10) {
-          songObj.chordsPerRow = value;
-          await saveData();
-          showAllLiveSongsAndSections();
-        }
-        else if (newChordsPerRow !== null) {
-          alert("Please enter a valid number between 1 and 10.");
-        }
-      }
-
-
-      chordsContainer.querySelector('.chordsPerRow').ondblclick = async function (e) {
-        e.preventDefault();
-        editChordsPerRowPrompt();
-      }
-      // Edit chords per row on hold tap
-      chordsContainer.querySelector('.chordsPerRow').addEventListener('touchstart', async function (e) {
-        // Start the timer
-        holdTimeout = setTimeout(() => {
-          e.preventDefault();
-          editChordsPerRowPrompt();
-        }, holdTapThreshold);
-      });
-      chordsContainer.querySelector('.chordsPerRow').addEventListener('touchend', function () {
-        // Cancel if released early
-        clearTimeout(holdTimeout);
-      });
-
-      chordsContainer.querySelector('.chordsPerRow').addEventListener('touchmove', function () {
-        // Cancel if they move finger
-        clearTimeout(holdTimeout);
-      });
-
-
       // Key Container
       if (Array.isArray(window.keyList)) {
         const keyContainer = document.createElement('div');
@@ -846,7 +741,7 @@ function showAllLiveSongsAndSections() {
               else {
                 liveSongsData[songObj.name].currentKey = key; // Store the selected key in live data
                 localStorage.setItem(`openMapForSong_${currentUser}`, songObj.name);
-                await saveData(); // Save the updated liveSongsData
+                saveData(); // Save the updated liveSongsData
                 showAllLiveSongsAndSections();
               }
             }
@@ -920,7 +815,7 @@ function showAllLiveSongsAndSections() {
               liveSongsData[songObj.name] = JSON.parse(JSON.stringify(songObj));
             }
             localStorage.setItem(`openMapForSong_${currentUser}`, songObj.name);
-            await saveData(); // Save the updated liveSongsData
+            saveData(); // Save the updated liveSongsData
             showAllLiveSongsAndSections();
           });
 
@@ -938,7 +833,7 @@ function showAllLiveSongsAndSections() {
 
             // Save changes to localStorage if needed
             localStorage.setItem(`openMapForSong_${currentUser}`, songObj.name);
-            await saveData(); // Save the updated liveSongsData
+            saveData(); // Save the updated liveSongsData
             showAllLiveSongsAndSections();
           });
 
@@ -973,7 +868,7 @@ function showAllLiveSongsAndSections() {
               // Also update beatsPerBar in the live data to match the original
               liveSongsData[songObj.name].beatsPerBar = beatsPerBar;
               localStorage.setItem(`openMapForSong_${currentUser}`, songObj.name);
-              await saveData(); // Save the updated liveSongsData
+              saveData(); // Save the updated liveSongsData
               showAllLiveSongsAndSections();
             });
 
@@ -1061,7 +956,7 @@ function showAllLiveSongsAndSections() {
                 liveSongsData[songObj.name].chords[sectionIdx].chords[chordIdx] = finalChord;
               }
               localStorage.setItem(`openMapForSong_${currentUser}`, songObj.name);
-              await saveData(); // Save the updated liveSongsData
+              saveData(); // Save the updated liveSongsData
               showAllLiveSongsAndSections();
             });
           }
@@ -1091,7 +986,7 @@ function showAllLiveSongsAndSections() {
                 const idx = allSectionTitles.indexOf(sectionTitle);
                 if (idx !== -1 && liveSongsData[songObj.name] && liveSongsData[songObj.name].chords[idx]) {
                   liveSongsData[songObj.name].chords[idx].section = newSectionName;
-                  await saveData(); // Save the updated liveSongsData
+                  saveData(); // Save the updated liveSongsData
                 }
               }
             });
@@ -1303,7 +1198,7 @@ function renderUI() {
       delete liveSongsData[songName];
       // Remove the song from the dropdown menu
       li.remove();
-      await saveData(); // Save the updated liveSongs and liveSongsData
+      saveData(); // Save the updated liveSongs and liveSongsData
 
       if (!songName) return;
       // remove from liveSongs list
@@ -1312,7 +1207,7 @@ function renderUI() {
       if (liveSongsData && liveSongsData[songName]) {
         delete liveSongsData[songName];
       }
-      await saveData();
+      saveData();
       renderUI();
     });
 
@@ -1330,7 +1225,7 @@ function renderUI() {
         delete liveSongsData[songName];
         // Remove the song from the dropdown menu
         li.remove();
-        await saveData(); // Save the updated liveSongs and liveSongsData
+        saveData(); // Save the updated liveSongs and liveSongsData
 
         if (!songName) return;
         // remove from liveSongs list
@@ -1536,7 +1431,7 @@ function renderUI() {
           else {
             currentSongObj.currentKey = key; // Store the selected key
           }
-          await saveData();
+          saveData();
           renderUI(); // Re-render the UI to reflect the new key
         }
       });
@@ -1553,7 +1448,7 @@ function renderUI() {
           else {
             currentSongObj.currentKey = key; // Store the selected key
           }
-          await saveData();
+          saveData();
           renderUI(); // Re-render the UI to reflect the new key
         }
       });
@@ -2047,7 +1942,7 @@ function renderUI() {
       });
       part.addEventListener('dragend', async () => {
         part.classList.remove('dragging');
-        await saveReorder();
+        saveReorder();
       });
 
       // === Mobile Drag ===
@@ -2068,7 +1963,7 @@ function renderUI() {
       });
       part.addEventListener('touchend', async () => {
         part.classList.remove('dragging');
-        await saveReorder();
+        saveReorder();
       });
 
       songMapList.appendChild(part);
@@ -2117,24 +2012,11 @@ function renderUI() {
       _saveTimeout = setTimeout(async () => {
         _saveTimeout = null;
         try {
-          await saveData(); // saveData exists in this file
+          saveData(); // saveData exists in this file
         } catch (err) {
           console.warn('Background save failed:', err);
         }
       }, SAVE_DEBOUNCE_MS);
-    }
-
-    // Helpful immediate-save when you really need it
-    async function flushSave() {
-      if (_saveTimeout) {
-        clearTimeout(_saveTimeout);
-        _saveTimeout = null;
-      }
-      try {
-        await saveData();
-      } catch (err) {
-        console.warn('Flush save failed:', err);
-      }
     }
 
     // Replace saveEdit so it updates data and schedules background save (no await)
@@ -2193,7 +2075,7 @@ function renderUI() {
           e.preventDefault();
           navigatingToNext = true;
           // save edits locally and schedule persistence (no await)
-          await saveEdit(part, index, { skipRender: true });
+          saveEdit(part, index, { skipRender: true });
 
           // Move to next part if exists, focus immediately using rAF for UI responsiveness
           requestAnimationFrame(() => {
@@ -2216,7 +2098,7 @@ function renderUI() {
         if (e.inputType === 'insertParagraph') {
           e.preventDefault();
           navigatingToNext = true;
-          await saveEdit(part, index, { skipRender: true });
+          saveEdit(part, index, { skipRender: true });
           requestAnimationFrame(() => {
             const songMapList = document.querySelector('.songMapList');
             const next = songMapList?.children[index + 1];
@@ -2236,7 +2118,7 @@ function renderUI() {
         if (!navigatingToNext) {
           part.removeAttribute('contentEditable');
           part.setAttribute('draggable', 'true');
-          await saveEdit(part, index);
+          saveEdit(part, index);
         }
       }, { once: true });
     }
@@ -2308,7 +2190,7 @@ async function darkMode() {
     else {
       darkBtn.textContent = '☾⋆';
     }
-    await firebase.firestore().collection('users').doc(user.uid).set({
+    firebase.firestore().collection('users').doc(user.uid).set({
       darkMode: isDarkMode
     }, { merge: true });
   }

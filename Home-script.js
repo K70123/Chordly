@@ -162,16 +162,10 @@ async function safeAddToLiveSection(song) {
  * ============================================
  */
 
-function goToMainSong(artistName, songName) {
-    if (!currentUser) {
-        console.error("No user logged in");
-        return;
-    }
-
+function goToMainSong(songName) {
     // Preselect song and keep portal to live section
     localStorage.setItem(`currentSongTitle_${currentUser}`, songName);
     localStorage.setItem(`openMapForSong_${currentUser}`, songName);
-    localStorage.setItem(`liveSection_${currentUser}`, 'true');
     window.location.href = mainPageUrl;
 }
 
@@ -221,8 +215,12 @@ function renderSearchResults() {
     // Keep first 25 results
     const limited = items.slice(0, 25);
     searchResults.innerHTML = limited.map(item =>
-        `<div class="search-result-item" data-artist="${item.artist.replace(/"/g, '&quot;')}" data-song="${item.song.replace(/"/g, '&quot;')}">` +
-        `<strong>${item.song}</strong> <span style="opacity:.7; margin-left: 7px;">by ${item.artist}</span></div>`
+        `
+        <div class="search-result-item" data-artist="${item.artist}" data-song="${item.song}">
+            <strong>${item.song}</strong> 
+            <span style="opacity: 0.7; margin-left: 7px;">by ${item.artist}</span>
+        </div>
+        `
     ).join('');
 
     searchResults.style.display = 'block';
@@ -231,7 +229,7 @@ function renderSearchResults() {
         el.addEventListener('click', () => {
             const artistName = el.getAttribute('data-artist');
             const songName = el.getAttribute('data-song');
-            goToMainSong(artistName, songName);
+            goToMainSong(songName);
         });
     });
 }
@@ -361,34 +359,11 @@ firebase.auth().onAuthStateChanged(async (user) => {
  */
 
 async function saveData() {
-    if (!currentUser) {
-        console.error("User not logged in, cannot save data.");
-        return;
-    }
-
-    // Defensive checks
-    if (!Array.isArray(appData)) {
-        console.error("appData is not an array, resetting...");
-        appData = [];
-    }
-    if (!Array.isArray(liveSongs)) {
-        console.error("liveSongs is not an array, resetting...");
-        liveSongs = [];
-    }
-    if (!liveSongsData || typeof liveSongsData !== 'object') {
-        console.error("liveSongsData is not an object, resetting...");
-        liveSongsData = {};
-    }
-
-    try {
-        await firebase.firestore().collection('users').doc(currentUser).set({
-            appData: appData,
-            liveSongs: liveSongs,
-            liveSongsData: liveSongsData
-        }, { merge: true });
-    } catch (error) {
-        console.error("Error saving app data to Firestore:", error);
-    }
+    await firebase.firestore().collection('users').doc(currentUser).set({
+        appData: appData,
+        liveSongs: liveSongs,
+        liveSongsData: liveSongsData
+    }, { merge: true });
 }
 
 /**
@@ -399,11 +374,6 @@ async function saveData() {
 
 // Add new artist button
 document.getElementById('addArtistBtn').addEventListener('click', function () {
-    if (!firebase.auth().currentUser) {
-        console.error("No user logged in to add artist.");
-        return;
-    }
-
     appData.push({ artist: 'Unknown Artist', songs: [] });
     appData.sort((a, b) => a.artist.toLowerCase().localeCompare(b.artist.toLowerCase()));
 
@@ -474,7 +444,7 @@ function renderUI() {
                     delete liveSongsData[songName];
                 });
                 appData.splice(artistIdx, 1);
-                await saveData();
+                saveData();
                 renderUI();
             }
             artistActionsMenu.style.display = 'none';
@@ -529,7 +499,7 @@ function renderUI() {
                 localStorage.setItem(`currentSongTitle_${currentUser}`, song.name);
                 localStorage.setItem(`liveSection_${currentUser}`, 'false');
                 localStorage.setItem(`openMapForSong_${currentUser}`, song.name);
-                await saveData();
+                saveData();
                 window.location.href = mainPageUrl;
             });
 
@@ -540,7 +510,7 @@ function renderUI() {
                 localStorage.setItem(`currentSongTitle_${currentUser}`, song.name);
                 localStorage.setItem(`liveSection_${currentUser}`, 'false');
                 localStorage.setItem(`openMapForSong_${currentUser}`, song.name);
-                await saveData();
+                saveData();
                 window.location.href = mainPageUrl;
             });
 
@@ -577,7 +547,7 @@ function renderUI() {
                     appData[artistIdx].songs.splice(songIdx, 1);
                     liveSongs = liveSongs.filter(n => n !== songNameToDelete);
                     delete liveSongsData[songNameToDelete];
-                    await saveData();
+                    saveData();
                     renderUI();
                 }
                 songActionsMenu.style.display = 'none';
@@ -614,7 +584,7 @@ function renderUI() {
                     addToLiveBtn.textContent = '🟢 Add to Live';
                 }
 
-                await saveData();
+                saveData();
                 renderUI();
                 songActionsMenu.style.display = 'none';
             });
@@ -664,16 +634,9 @@ function renderUI() {
             const newSong = {
                 name: 'Untitled',
                 url: mainPageUrl,
-                chords: [
-                    {
-                        section: 'Intro',
-                        chords: [{ beats: 4, chordLine: '• • • •' }]
-                    }
-                ],
                 originalKey: 'C',
                 beatsPerBar: 4,
                 chordsPerRow: 4,
-                songMap: []
             };
 
             appData[artistIdx].songs.push(newSong);
@@ -783,7 +746,7 @@ async function darkMode() {
         }
 
         if (currentUser) {
-            await firebase.firestore().collection('users').doc(currentUser).set({
+            firebase.firestore().collection('users').doc(currentUser).set({
                 darkMode: !isDarkMode
             }, { merge: true });
         }
@@ -837,7 +800,7 @@ document.getElementById('changePasswordBtn').addEventListener('click', async fun
             return;
         }
 
-        await user.updatePassword(newPassword);
+        user.updatePassword(newPassword);
         alert('Password changed successfully!');
     } catch (error) {
         if (error.code === 'auth/requires-recent-login') {
@@ -948,7 +911,7 @@ function showLiveHover() {
             e.preventDefault();
             liveSongs.splice(idx, 1);
             delete liveSongsData[songName];
-            await saveData();
+            saveData();
             renderUI();
             showLiveHover();
         });
@@ -1001,7 +964,7 @@ function showLiveHover() {
                 const draggedSong = liveSongs[window.draggedLiveIdx];
                 liveSongs.splice(window.draggedLiveIdx, 1);
                 liveSongs.splice(idx, 0, draggedSong);
-                await saveData();
+                saveData();
                 showLiveHover();
             }
         });
@@ -1047,7 +1010,7 @@ function showLiveHover() {
                 const draggedSong = liveSongs[window.draggedLiveIdx];
                 liveSongs.splice(window.draggedLiveIdx, 1);
                 liveSongs.splice(hoveredIdx, 0, draggedSong);
-                await saveData();
+                saveData();
                 showLiveHover();
             }
             item.style.transform = '';
