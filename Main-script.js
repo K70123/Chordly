@@ -345,18 +345,18 @@ function transposeChordLine(line, fromKey, toKey) {
 }
 
 function showAllLiveSongsAndSections() {
-  // mark that user is in live view so a refresh returns to live
+  localStorage.setItem(`liveSection_${currentUser}`, 'true');
+  // Mark that user is in live view so a refresh returns to live
   const rightContainer = document.querySelector('.rightContainer');
   rightContainer.innerHTML = "";
 
+  const songMapContainer = document.querySelector('.songMapContainer');
+  songMapContainer.style.display = 'none';
+
+  // Live Right Container
   const liveRightContainer = document.createElement('div');
   liveRightContainer.className = 'liveRightContainer'
   rightContainer.appendChild(liveRightContainer);
-
-  const songMapContainer = document.querySelector('.songMapContainer');
-  if (songMapContainer.style.display === 'block') {
-    songMapContainer.style.display = 'none';
-  }
 
   // Song Map Container
   const liveSongMapContainer = document.createElement('div');
@@ -424,8 +424,6 @@ function showAllLiveSongsAndSections() {
     if (songObj) {
       // Show Song Map
       function showSongMap(songObj, songMapList, changeSongMapBtn, addPartBtn, e) {
-        document.querySelector('.warning').style.display = 'none';
-
         if (!liveSongsData[songObj.name]) {
           liveSongsData[songObj.name] = JSON.parse(JSON.stringify(songObj));
         }
@@ -665,16 +663,6 @@ function showAllLiveSongsAndSections() {
         addPartBtn.className = 'addPartBtn';
         addPartBtn.textContent = '+';
         liveSongMapContainer.appendChild(addPartBtn);
-
-        // Warning (or whatever you want to call it)
-        const warning = document.createElement('div');
-        warning.style.fontSize = '30px';
-        if (window.innerWidth < 500) {
-          warning.style.fontSize = '13px';
-        }
-        warning.className = 'warning'
-        warning.textContent = 'Not Displayed'
-        liveSongMapContainer.appendChild(warning);
       }
       const addPartBtn = liveSongMapContainer.querySelector('.addPartBtn');
 
@@ -1163,6 +1151,7 @@ function renderUI() {
 
     // Add click event to each song name
     li.addEventListener('click', function () {
+      localStorage.setItem(`liveSection_${currentUser}`, 'false');
       localStorage.setItem(`currentSongTitle_${currentUser}`, songName);
       if (title) title.textContent = songName; // Update the title
       liveContainer.style.display = 'none'; // Hide the dropdown after selection
@@ -1175,6 +1164,7 @@ function renderUI() {
 
     //Mobile: tap to go to the song
     li.addEventListener('touchend', function () {
+      localStorage.setItem(`liveSection_${currentUser}`, 'false');
       localStorage.setItem(`currentSongTitle_${currentUser}`, songName);
       if (title) title.textContent = songName; // Update the title
       liveContainer.style.display = 'none'; // Hide the dropdown after selection
@@ -2157,20 +2147,26 @@ renderUI();
 
 //--- Hide/Show Song Map ---
 function hideShowMap() {
-  const songMapContainer = document.querySelector('.songMapContainer');
-  if (songMapContainer.style.display === 'none' || songMapContainer.style.display === '') {
-    songMapContainer.style.display = 'block';
+  const liveSection = localStorage.getItem(`liveSection_${currentUser}`);
+  
+  if (liveSection === 'false') {
+    const songMapContainer = document.querySelector('.songMapContainer');
+    if (songMapContainer.style.display === 'none' || songMapContainer.style.display === '') {
+      songMapContainer.style.display = 'block';
+    }
+    else {
+      songMapContainer.style.display = 'none';
+    }
   }
   else {
-    songMapContainer.style.display = 'none';
-  }
-
-  const liveSongMapContainer = document.querySelector('.liveSongMapContainer');
-  if (liveSongMapContainer.style.display === 'none' || liveSongMapContainer.style.display === '') {
-    liveSongMapContainer.style.display = 'block';
-  }
-  else {
-    liveSongMapContainer.style.display = 'none';
+    const liveSongMapContainer = document.querySelector('.liveSongMapContainer');
+    if (liveSongMapContainer.style.display === 'none' || liveSongMapContainer.style.display === '') {
+      liveSongMapContainer.style.display = 'block';
+    }
+    else {
+      liveSongMapContainer.style.display = 'none';
+      localStorage.setItem(`openMapForSong_${currentUser}`, "");
+    }
   }
 }
 
